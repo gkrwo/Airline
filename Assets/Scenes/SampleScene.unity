@@ -228,7 +228,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 500, y: 1, z: 500}
+  m_LocalScale: {x: 2000, y: 1, z: 2000}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -245,8 +245,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f0120fbbfc81f045802cd12b9dd7af5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorldDecor
-  buildingCount: 400
-  areaSize: 2400
+  buildingCount: 1500
+  areaSize: 9000
   runwayClearWidth: 150
 --- !u!1 &330585543
 GameObject:
@@ -908,6 +908,7 @@ GameObject:
   - component: {fileID: 1640294585}
   - component: {fileID: 1640294586}
   - component: {fileID: 1640294587}
+  - component: {fileID: 1640294588}
   m_Layer: 0
   m_Name: Airplane
   m_TagString: Untagged
@@ -966,6 +967,9 @@ MonoBehaviour:
   groundSteer: 0.6
   rollingFriction: 0.02
   brakeFriction: 0.3
+  butterLanding: 150
+  softLanding: 300
+  crashLanding: 600
   throttle: 0
   flaps: 0
   gearDown: 1
@@ -996,6 +1000,19 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &1640294588
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640294584}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c094c3329399e4438ed781109cd788a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ControlsHelp
+  show: 1
 --- !u!1 &1760995710
 GameObject:
   m_ObjectHideFlags: 0

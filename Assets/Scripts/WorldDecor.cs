@@ -24,7 +24,8 @@ public class WorldDecor : MonoBehaviour
 
         var rend = GetComponent<Renderer>();
         rend.material.mainTexture = tex;
-        rend.material.mainTextureScale = new Vector2(100f, 100f); // 칸 하나 = 50m
+        float tiles = transform.localScale.x * 10f / 50f; // 땅 크기에 맞춰 칸 하나 = 50m
+        rend.material.mainTextureScale = new Vector2(tiles, tiles);
 
         // 2) 건물 블록 흩어 놓기
         var parent = new GameObject("Buildings").transform;
