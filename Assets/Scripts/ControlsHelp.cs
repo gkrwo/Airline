@@ -17,7 +17,7 @@ public class ControlsHelp : MonoBehaviour
         var style = new GUIStyle(GUI.skin.label) { fontSize = 20 };
         style.normal.textColor = Color.white;
 
-        float w = 380f, h = show ? 290f : 40f;
+        float w = 380f, h = show ? 320f : 40f;
         var box = new Rect(Screen.width - w - 10f, 10f, w, h);
 
         GUI.color = new Color(0f, 0f, 0f, 0.6f);
@@ -32,6 +32,7 @@ public class ControlsHelp : MonoBehaviour
               "Shift / Ctrl : 스로틀 올리기 / 내리기\n" +
               "F / V : 플랩 펴기 / 접기\n" +
               "G : 랜딩기어 올리기 / 내리기\n" +
+              "T / Y : 트림 기수 올림 / 내림\n" +
               "B : 브레이크 (지상에서)\n" +
               "R : 처음부터 다시"
             : "H: 조작법 보기";

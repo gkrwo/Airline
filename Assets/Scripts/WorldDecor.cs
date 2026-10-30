@@ -1,11 +1,14 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 // 임시 배경: 땅에 격자 무늬를 그리고 건물 블록을 흩어 놓아서 속도감을 줘요
 public class WorldDecor : MonoBehaviour
 {
-    public int buildingCount = 400;       // 건물 개수
-    public float areaSize = 2400f;        // 건물을 흩어 놓을 범위
-    public float runwayClearWidth = 150f; // 활주로 주변은 비워두기
+    public int buildingCount = 1500;      // 건물 개수
+    public float areaSize = 9000f;        // 건물을 흩어 놓을 범위
+    public float gridCellSize = 50f;      // 격자 한 칸 크기 (m)
+    public float clearSide = 300f;        // 활주로 옆으로 비워둘 거리 (m)
+    public float clearEnd = 1500f;        // 활주로 앞뒤로 비워둘 거리 (m)
 
     void Start()
     {
@@ -24,17 +27,32 @@ public class WorldDecor : MonoBehaviour
 
         var rend = GetComponent<Renderer>();
         rend.material.mainTexture = tex;
-        float tiles = transform.localScale.x * 10f / 50f; // 땅 크기에 맞춰 칸 하나 = 50m
+        float tiles = transform.localScale.x * 10f / gridCellSize;
         rend.material.mainTextureScale = new Vector2(tiles, tiles);
 
-        // 2) 건물 블록 흩어 놓기
+        // 2) 공항 주변은 비워두기
+        var clearZones = new List<Bounds>();
+        foreach (var a in FindObjectsByType<Airport>(FindObjectsSortMode.None))
+        {
+            var r = a.GetComponent<Renderer>();
+            if (r == null) continue;
+            var zone = r.bounds;
+            zone.Expand(new Vector3(clearSide * 2f, 1000f, clearEnd * 2f));
+            clearZones.Add(zone);
+        }
+
+        // 3) 건물 블록 흩어 놓기
         var parent = new GameObject("Buildings").transform;
-        var rnd = new System.Random(12345); // 매번 같은 배치가 나오게
+        var rnd = new System.Random(12345);
         for (int i = 0; i < buildingCount; i++)
         {
             float x = (float)(rnd.NextDouble() * 2 - 1) * areaSize;
             float z = (float)(rnd.NextDouble() * 2 - 1) * areaSize;
-            if (Mathf.Abs(x) < runwayClearWidth && z > -300f && z < 3100f) continue; // 활주로 위는 비우기
+
+            bool blocked = false;
+            foreach (var zone in clearZones)
+                if (zone.Contains(new Vector3(x, 0f, z))) { blocked = true; break; }
+            if (blocked) continue;
 
             float w = 10f + (float)rnd.NextDouble() * 30f;
             float h = 8f + (float)rnd.NextDouble() * 60f;

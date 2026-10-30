@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 // 나중에 폰 터치 조작도 여기에 연결할 거예요
 public class FlightInput
 {
-    public InputAction Pitch, Roll, Yaw, Throttle;
+    public InputAction Pitch, Roll, Yaw, Throttle, Trim;
     public InputAction FlapsDown, FlapsUp, Gear, Brake;
 
     public FlightInput()
@@ -39,6 +39,15 @@ public class FlightInput
                 .With("Positive", "<Keyboard>/leftShift");
         Throttle.AddBinding("<Gamepad>/rightStick/y");
 
+        // 트림: T = 기수 올림 쪽(+), Y = 기수 내림 쪽(-)
+        Trim = new InputAction("Trim", InputActionType.Value);
+        Trim.AddCompositeBinding("1DAxis")
+            .With("Negative", "<Keyboard>/y")
+            .With("Positive", "<Keyboard>/t");
+        Trim.AddCompositeBinding("1DAxis")
+            .With("Negative", "<Gamepad>/dpad/left")
+            .With("Positive", "<Gamepad>/dpad/right");
+
         // 버튼들
         FlapsDown = new InputAction("FlapsDown", InputActionType.Button, "<Keyboard>/f");
         FlapsDown.AddBinding("<Gamepad>/dpad/down");
@@ -50,7 +59,7 @@ public class FlightInput
         Brake.AddBinding("<Gamepad>/buttonSouth");
     }
 
-    InputAction[] All => new[] { Pitch, Roll, Yaw, Throttle, FlapsDown, FlapsUp, Gear, Brake };
+    InputAction[] All => new[] { Pitch, Roll, Yaw, Throttle, Trim, FlapsDown, FlapsUp, Gear, Brake };
 
     public void Enable() { foreach (var a in All) a.Enable(); }
     public void Disable() { foreach (var a in All) a.Disable(); }
