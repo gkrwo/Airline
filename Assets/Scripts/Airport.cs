@@ -1,8 +1,13 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// 공항 이름표: 활주로에 붙여서 "여기는 어느 공항"인지 알려줘요
 public class Airport : MonoBehaviour
 {
-    public string code = "AAA";          // 공항 코드 (예: GMP, CJU)
-    public string airportName = "공항";   // 공항 이름 (예: 김포, 제주)
+    public string code = "AAA";
+    public string airportName = "공항";
+
+    // 지금 장면에 있는 공항(활주로) 목록 - 지도에서 써요
+    public static readonly List<Airport> All = new List<Airport>();
+    void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+    void OnDisable() { All.Remove(this); }
 }

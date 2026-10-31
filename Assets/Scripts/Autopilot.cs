@@ -113,7 +113,7 @@ public class Autopilot : MonoBehaviour
         rb.AddRelativeTorque(new Vector3(-uPitch, 0f, -uRoll), ForceMode.Acceleration);
     }
 
-    void ToggleAP()
+    public void ToggleAP()
     {
         if (apOn) { Disconnect("오토파일럿 꺼짐"); return; }
         if (AltFt < minEngageFt) { Msg($"{minEngageFt:N0}ft 이상에서 켤 수 있어요"); return; }
@@ -124,7 +124,7 @@ public class Autopilot : MonoBehaviour
         Msg("오토파일럿 켜짐");
     }
 
-    void ToggleATHR()
+    public void ToggleATHR()
     {
         athrOn = !athrOn;
         if (athrOn) targetSpdKt = Mathf.Round(SpeedKt);
@@ -133,6 +133,7 @@ public class Autopilot : MonoBehaviour
 
     void Disconnect(string why) { apOn = false; Msg(why); }
     void Msg(string m) { msg = m; msgTime = 2.5f; }
+    public string Message => msgTime > 0f ? msg : "";
 
     // ---------- 패널 ----------
     void OnGUI() { if (AirplaneController.UseNewUI) return; OldGUI(); }

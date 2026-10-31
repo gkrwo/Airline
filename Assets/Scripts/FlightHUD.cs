@@ -9,11 +9,12 @@ public class FlightHUD : MonoBehaviour
     Autopilot autopilot;
 
     RectTransform safe; Rect lastSafe;
-    CanvasGroup rootGroup, msgGroup;
-    TextMeshProUGUI spdText, altText, hdgText, msgText, apText, ctrlText;
+    CanvasGroup rootGroup, msgGroup, toastGroup;
+    TextMeshProUGUI spdText, altText, hdgText, msgText, toastText, ctrlText;
     Image msgPanel;
     GameObject stallWarn;
     UIDial leftDial, rightDial;
+    ApPanel apPanel;
     CanvasGroup[] leftPanels, rightPanels;   // 칸 번호와 같은 순서 (0번 '끔'은 비어 있음)
 
     static readonly Color GoodColor = new Color(0.06f, 0.43f, 0.34f, 0.92f);
@@ -49,6 +50,15 @@ public class FlightHUD : MonoBehaviour
         UIKit.Fill(UIKit.MakeLabel("Text", stall.transform, "실속 경고!", 32f, Color.white).rectTransform);
         stallWarn = stall.gameObject;
 
+        // 오토파일럿 알림 (왼쪽 패널이 꺼져 있을 때만 위쪽에 잠깐)
+        var toast = UIKit.MakePanel("ApToast", safe, UIKit.PanelColor);
+        toast.raycastTarget = false;
+        toast.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0f, -275f), new Vector2(600f, 50f));
+        toastGroup = toast.gameObject.AddComponent<CanvasGroup>();
+        toastGroup.alpha = 0f; toastGroup.blocksRaycasts = false;
+        toastText = UIKit.MakeLabel("Text", toast.transform, "", 26f, new Color(0.98f, 0.78f, 0.46f));
+        UIKit.Fill(toastText.rectTransform);
+
         // 가운데 메시지 (착륙 결과, 추락 이유)
         msgPanel = UIKit.MakePanel("Message", safe, GoodColor);
         msgPanel.raycastTarget = false;
@@ -61,7 +71,8 @@ public class FlightHUD : MonoBehaviour
 
         // 왼쪽 다이얼: 끔 / AP·지도 / 설정
         leftPanels = new CanvasGroup[3];
-        leftPanels[1] = SidePanel("AP Panel", true, "오토파일럿 · 노선 지도", out apText);
+        apPanel = new ApPanel(safe, plane, autopilot);
+        leftPanels[1] = apPanel.Group;
         leftPanels[2] = SidePanel("Settings Panel", true, "빠른 설정", out var setText);
         setText.textWrappingMode = TextWrappingModes.Normal;
         setText.text = "조종 민감도, 기울기 반전·영점, 소리 크기 같은 설정이 들어갈 자리예요.\n\n<size=75%><color=#B4B2A9>다음 단계에서 채워요</color></size>";
@@ -102,6 +113,7 @@ public class FlightHUD : MonoBehaviour
     {
         if (plane == null || safe == null) return;
         if (Screen.safeArea != lastSafe) ApplySafeArea();
+        float dt = Time.unscaledDeltaTime;
 
         bool hide = Hangar.IsOpen || FlightManager.MenuOpen;
         rootGroup.alpha = hide ? 0f : 1f;
@@ -116,35 +128,31 @@ public class FlightHUD : MonoBehaviour
         string m = plane.Message;
         bool showMsg = !string.IsNullOrEmpty(m);
         if (showMsg) { msgText.text = m; msgPanel.color = plane.Crashed ? BadColor : GoodColor; }
-        msgGroup.alpha = Mathf.MoveTowards(msgGroup.alpha, showMsg ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+        msgGroup.alpha = Mathf.MoveTowards(msgGroup.alpha, showMsg ? 1f : 0f, dt * 6f);
+
+        string apMsg = autopilot != null ? autopilot.Message : "";
+        bool showToast = leftDial.Index != 1 && !string.IsNullOrEmpty(apMsg);
+        if (showToast) toastText.text = apMsg;
+        toastGroup.alpha = Mathf.MoveTowards(toastGroup.alpha, showToast ? 1f : 0f, dt * 6f);
 
         leftDial.Tick(); rightDial.Tick();
-        Fade(leftPanels, leftDial.Index);
-        Fade(rightPanels, rightDial.Index);
-        if (leftDial.Index == 1) UpdateApText();
+        Fade(leftPanels, leftDial.Index, dt);
+        Fade(rightPanels, rightDial.Index, dt);
+        if (leftDial.Index == 1) apPanel.Tick();
         if (rightDial.Index == 1) UpdateCtrlText();
     }
 
-    void Fade(CanvasGroup[] panels, int index)
+    void Fade(CanvasGroup[] panels, int index, float dt)
     {
         for (int i = 0; i < panels.Length; i++)
         {
             var p = panels[i];
             if (p == null) continue;
             bool on = i == index;
-            p.alpha = Mathf.MoveTowards(p.alpha, on ? 1f : 0f, Time.unscaledDeltaTime * 8f);
+            p.alpha = Mathf.MoveTowards(p.alpha, on ? 1f : 0f, dt * 8f);
             p.blocksRaycasts = p.interactable = on;
             p.transform.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, p.alpha);
         }
-    }
-
-    void UpdateApText()
-    {
-        if (autopilot == null) { apText.text = "오토파일럿이 없어요"; return; }
-        apText.text =
-            $"오토파일럿<pos=55%>{OnOff(autopilot.apOn)}\n" +
-            $"오토스로틀<pos=55%>{OnOff(autopilot.athrOn)}\n\n" +
-            "<size=75%><color=#B4B2A9>P : 오토파일럿    O : 오토스로틀\n목표값 버튼과 노선 지도는 다음 단계에서 들어가요</color></size>";
     }
 
     void UpdateCtrlText()
@@ -158,8 +166,6 @@ public class FlightHUD : MonoBehaviour
             $"트림<pos=40%>{plane.trim * 100f:+0;-0;0}%\n\n" +
             "<size=75%><color=#B4B2A9>버튼과 레이더는 다음 단계에서 들어가요</color></size>";
     }
-
-    static string OnOff(bool on) => on ? "<color=#5DCAA5>켜짐</color>" : "<color=#B4B2A9>꺼짐</color>";
 
     // 폰의 노치·둥근 모서리를 피해서 UI 를 안쪽에 배치해요
     void ApplySafeArea()
