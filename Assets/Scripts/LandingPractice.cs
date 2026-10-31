@@ -26,7 +26,7 @@ public class LandingPractice : MonoBehaviour
         // 활주로 방향과 시작 지점 계산
         Transform rwy = target.transform;
         Vector3 dir = rwy.forward; dir.y = 0f; dir.Normalize();
-        Vector3 threshold = rwy.position - dir * (rwy.localScale.z / 2f);
+        Vector3 threshold = rwy.position - dir * (rwy.localScale.z / 2f) + dir * 300f; // 착지 목표점 (PAPI 위치)
         float slope = Mathf.Tan(glideAngle * Mathf.Deg2Rad);
         Vector3 pos = threshold - dir * distance + Vector3.up * (distance * slope + 2f);
 
