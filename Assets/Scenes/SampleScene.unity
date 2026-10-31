@@ -853,10 +853,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17545b6fc22a1da47a085c735bcc1531, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FlightManager
-  originCode: GMP
-  destinationCode: CJU
-  basePay: 200
-  payPerKm: 30
+  departureRunwayCode: GMP
+  arrivalRunwayCode: CJU
+  waypointDistance: 5000
+  waypointRadius: 1000
+  waypointMinAltFt: 1000
+  minRouteKm: 150
+  fareBase: 50
+  farePerKm: 0.14
+  cargoRatePerKgKm: 0.0004
+  ticketRate: 0.1
+  fuelPricePerKg: 0.9
+  reserveHours: 0.75
+  paxWeightKg: 100
+  rewardRate: 1
 --- !u!4 &1029819926
 Transform:
   m_ObjectHideFlags: 0
@@ -1155,6 +1165,7 @@ GameObject:
   - component: {fileID: 1640294589}
   - component: {fileID: 1640294590}
   - component: {fileID: 1640294591}
+  - component: {fileID: 1640294592}
   m_Layer: 0
   m_Name: Airplane
   m_TagString: Untagged
@@ -1309,6 +1320,33 @@ MonoBehaviour:
   dragCoef: 0.1
   airLiftLoss: 0.1
   deployed: 0
+--- !u!114 &1640294592
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640294584}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 672d08392db7a5d4da76ac247c504669, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Autopilot
+  apOn: 0
+  athrOn: 0
+  targetAltFt: 5000
+  targetHdg: 0
+  targetSpdKt: 250
+  maxVsFpm: 1500
+  pitchKp: 0.04
+  pitchKi: 0.01
+  pitchKd: 0.02
+  rollKp: 0.06
+  rollKd: 0.03
+  maxBank: 25
+  altGain: 3
+  thrGain: 0.02
+  minEngageFt: 400
 --- !u!1 &1760995710
 GameObject:
   m_ObjectHideFlags: 0
