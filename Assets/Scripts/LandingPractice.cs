@@ -33,7 +33,7 @@ public class LandingPractice : MonoBehaviour
         // 비행기를 그 위치에, 착륙 경로를 따라 내려가는 상태로 놓기
         plane.ResetPlane();
         var rb = plane.GetComponent<Rigidbody>();
-        float speed = speedKnots / 1.944f;
+        float speed = (plane.aircraft != null ? plane.aircraft.approachSpeedKt : speedKnots) / 1.944f;
         plane.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up));
         rb.position = pos;
         rb.rotation = plane.transform.rotation;

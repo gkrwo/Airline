@@ -671,7 +671,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.05, z: 1400}
-  m_LocalScale: {x: 45, y: 0.1, z: 3000}
+  m_LocalScale: {x: 60, y: 0.1, z: 4000}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -989,7 +989,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 6000, y: 0.05, z: 7500}
-  m_LocalScale: {x: 45, y: 0.1, z: 3000}
+  m_LocalScale: {x: 60, y: 0.1, z: 4000}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1118,6 +1118,7 @@ GameObject:
   - component: {fileID: 1640294586}
   - component: {fileID: 1640294587}
   - component: {fileID: 1640294588}
+  - component: {fileID: 1640294589}
   m_Layer: 0
   m_Name: Airplane
   m_TagString: Untagged
@@ -1157,9 +1158,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4fa2408263af0404abe141f72fc32dee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AirplaneController
+  aircraft: {fileID: 11400000, guid: 13cb4b9d368be4f44a0d40be1b418cfd, type: 2}
   mass: 20000
   wingArea: 61
   maxThrust: 45000
+  approachSpeedKt: 115
   liftBase: 0.3
   liftPerDegree: 0.08
   stallAngle: 15
@@ -1175,15 +1178,20 @@ MonoBehaviour:
   stability: 1.5
   groundSteer: 0.6
   trimSpeed: 0.15
+  inputRamp: 2.5
+  inputReturn: 5
   rollingFriction: 0.02
   brakeFriction: 0.3
-  butterLanding: 150
-  softLanding: 300
-  crashLanding: 600
+  butterLanding: 200
+  softLanding: 400
+  crashLanding: 900
   throttle: 0
   flaps: 0
   gearDown: 1
   trim: 0
+  noseDownWarn: 2
+  noseDownCrash: 8
+  bankCrash: 20
 --- !u!54 &1640294587
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1224,6 +1232,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ControlsHelp
   show: 1
+--- !u!114 &1640294589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640294584}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29551028a9d124e4a9c507b7e8decda5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AltitudeCallout
+  calloutsFt: f40100006400000032000000280000001e000000140000000a000000i
+  showTime: 1.2
 --- !u!1 &1760995710
 GameObject:
   m_ObjectHideFlags: 0

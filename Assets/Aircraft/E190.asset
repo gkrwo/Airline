@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ae1304d58bfa334f8d4e09a4ac75e04, type: 3}
+  m_Name: E190
+  m_EditorClassIdentifier: Assembly-CSharp::AircraftData
+  displayName: Embraer 190
+  manufacturer: Embraer
+  lengthMeters: 36.2
+  mass: 42000
+  wingArea: 92.5
+  maxThrust: 140000
+  approachSpeedKt: 140
+  liftBase: 0.3
+  liftPerDegree: 0.08
+  stallAngle: 15
+  dragBase: 0.035
+  inducedDrag: 0.04
+  maxFlaps: 3
+  flapLiftPerStep: 0.25
+  flapDragPerStep: 0.01
+  gearDrag: 0.015
+  pitchPower: 0.45
+  rollPower: 1
+  yawPower: 0.3
+  stability: 1.5
+  seats: 100
+  rangeKm: 4500
+  cruiseSpeedKt: 470
+  price: 120000
+  requiredRank: 2
