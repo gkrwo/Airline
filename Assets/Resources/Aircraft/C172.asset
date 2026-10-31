@@ -37,3 +37,8 @@ MonoBehaviour:
   cruiseSpeedKt: 120
   price: 0
   requiredRank: 0
+  emptyMass: 770
+  maxTakeoffMass: 1110
+  maxFuelKg: 145
+  fuelBurnKgH: 30
+  maxCargoKg: 50

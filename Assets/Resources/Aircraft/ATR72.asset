@@ -37,3 +37,8 @@ MonoBehaviour:
   cruiseSpeedKt: 275
   price: 30000
   requiredRank: 1
+  emptyMass: 13500
+  maxTakeoffMass: 23000
+  maxFuelKg: 5000
+  fuelBurnKgH: 750
+  maxCargoKg: 2000

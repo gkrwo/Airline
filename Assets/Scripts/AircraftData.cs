@@ -10,7 +10,7 @@ public class AircraftData : ScriptableObject
     public float lengthMeters = 27f;      // 기체 길이 (임시 모델 크기에 사용)
 
     [Header("비행 성능")]
-    public float mass = 20000f;           // 운항 무게 (kg)
+    public float mass = 20000f;           // 자유 비행할 때 기본 무게 (kg)
     public float wingArea = 61f;          // 날개 면적 (m²)
     public float maxThrust = 45000f;      // 최대 엔진 힘 (N)
     public float approachSpeedKt = 115f;  // 착륙 접근 속도 (kt)
@@ -38,4 +38,11 @@ public class AircraftData : ScriptableObject
     public float cruiseSpeedKt = 275f;    // 순항 속도 (kt)
     public float price = 30000f;          // 가격 ($)
     public int requiredRank = 1;          // 필요 계급 (0 = 훈련생)
+
+    [Header("탑재 / 연료")]
+    public float emptyMass = 0f;          // 빈 비행기 무게 (kg)
+    public float maxTakeoffMass = 0f;     // 최대 이륙 중량 (kg)
+    public float maxFuelKg = 0f;          // 최대 연료 (kg)
+    public float fuelBurnKgH = 0f;        // 순항 연료 소모 (kg/시간)
+    public float maxCargoKg = 0f;         // 최대 화물 (kg)
 }

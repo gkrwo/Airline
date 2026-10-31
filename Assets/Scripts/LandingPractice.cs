@@ -34,6 +34,7 @@ public class LandingPractice : MonoBehaviour
         plane.ResetPlane();
         var rb = plane.GetComponent<Rigidbody>();
         float speed = (plane.aircraft != null ? plane.aircraft.approachSpeedKt : speedKnots) / 1.944f;
+        speed *= Mathf.Sqrt(rb.mass / plane.mass); // 무거우면 더 빠르게 접근
         plane.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up));
         rb.position = pos;
         rb.rotation = plane.transform.rotation;
