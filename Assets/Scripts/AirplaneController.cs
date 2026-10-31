@@ -55,6 +55,13 @@ public class AirplaneController : MonoBehaviour
 
     // 착륙하거나 추락하면 다른 코드에게 알려주는 신호 (판정 문구, 성공 여부, 닿은 물체)
     public event System.Action<string, bool, GameObject> Landed;
+    public static bool UseNewUI = true;
+    public string Message => messageTime > 0f ? message : "";
+    public float AirspeedKt => airspeed * 1.944f;
+    public float AltitudeFt => AltitudeM * 3.281f;
+    public float Alpha => alpha;
+    public bool Grounded => grounded;
+    public bool Crashed => crashed;
 
     Rigidbody rb;
     FlightInput input;
@@ -270,7 +277,8 @@ public class AirplaneController : MonoBehaviour
         startPos.y = 0.15f - 0.5f * transform.localScale.y;
         ResetPlane();
     }
-    void OnGUI()
+    void OnGUI() { if (UseNewUI) return; OldGUI(); }
+    void OldGUI()
     {
         var style = new GUIStyle(GUI.skin.label) { fontSize = 24 };
         style.normal.textColor = Color.white;

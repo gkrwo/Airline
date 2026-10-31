@@ -135,7 +135,8 @@ public class Autopilot : MonoBehaviour
     void Msg(string m) { msg = m; msgTime = 2.5f; }
 
     // ---------- 패널 ----------
-    void OnGUI()
+    void OnGUI() { if (AirplaneController.UseNewUI) return; OldGUI(); }
+    void OldGUI()
     {
         if (Hangar.IsOpen || FlightManager.MenuOpen) return;
 
