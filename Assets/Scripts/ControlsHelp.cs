@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 public class ControlsHelp : MonoBehaviour
 {
     public bool show = true;
-
+    void Start() { if (Application.isMobilePlatform) show = false; }
     void Update()
     {
         if (Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) show = !show;

@@ -47,7 +47,7 @@ public class PapiLights : MonoBehaviour
                 Destroy(g.GetComponent<Collider>());
                 // i=0 이 가장 바깥쪽, i=3 이 활주로에 가장 가까운 불빛
                 g.transform.position = p.aim - right * (halfWidth + sideOffset + (3 - i) * spacing) + Vector3.up * 2f;
-                var m = shader != null ? new Material(shader) : g.GetComponent<Renderer>().material;
+                var m = shader != null ? new Material(shader) : new Material(Mats.Lit(Red));
                 m.color = Red;
                 g.GetComponent<Renderer>().material = m;
                 p.lights[i] = g.transform;

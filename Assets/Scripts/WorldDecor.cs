@@ -62,7 +62,8 @@ public class WorldDecor : MonoBehaviour
             b.transform.position = new Vector3(x, h / 2f, z);
             b.transform.localScale = new Vector3(w, h, w);
             float g = 0.5f + (float)rnd.NextDouble() * 0.4f;
-            b.GetComponent<Renderer>().material.color = new Color(g, g, g * 1.05f);
+            g = Mathf.Round(g * 10f) / 10f; // 색을 몇 단계로 묶어서 재질을 같이 쓰기
+            b.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(g, g, g * 1.05f));
         }
     }
 }

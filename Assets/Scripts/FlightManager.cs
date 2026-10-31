@@ -85,7 +85,7 @@ public class FlightManager : MonoBehaviour
             Destroy(waypointMarker.GetComponent<Collider>());
             waypointMarker.transform.position = waypoint + Vector3.up * 400f;
             waypointMarker.transform.localScale = new Vector3(25f, 400f, 25f);
-            waypointMarker.GetComponent<Renderer>().material.color = new Color(0.8f, 0.2f, 1f);
+            waypointMarker.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(0.8f, 0.2f, 1f));
             waypointMarker.SetActive(false);
         }
         MenuOpen = false;

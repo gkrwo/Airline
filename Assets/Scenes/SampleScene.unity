@@ -835,6 +835,7 @@ GameObject:
   - component: {fileID: 1029819927}
   - component: {fileID: 1029819928}
   - component: {fileID: 1029819929}
+  - component: {fileID: 1029819930}
   m_Layer: 0
   m_Name: FlightManager
   m_TagString: Untagged
@@ -932,6 +933,24 @@ MonoBehaviour:
   - 3.5
   spacing: 12
   sideOffset: 20
+  showOnScreen: 0
+--- !u!114 &1029819930
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1029819924}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c20acdbb551ad4f4c9357e9f65f41964, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TouchControls
+  showInEditor: 0
+  maxTiltDeg: 25
+  deadZoneDeg: 2
+  invertPitch: 0
+  invertRoll: 0
 --- !u!1 &1427614940
 GameObject:
   m_ObjectHideFlags: 0
