@@ -10,7 +10,7 @@ public class PlayerData
     public int flightsCompleted = 0;      // 완료한 비행 수
     public int butterLandings = 0;        // 버터 착륙 횟수
     public float totalFlightMinutes = 0f; // 총 비행 시간 (분)
-
+    public int xp = 0;                    // 경험치
     public List<string> ownedAircraft = new List<string>(); // 보유 비행기 (카드 파일 이름)
     public List<string> licenses = new List<string>();      // 면허를 딴 기종
     public string selectedAircraft = "";                    // 지금 타는 비행기

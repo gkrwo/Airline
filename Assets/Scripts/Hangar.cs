@@ -141,6 +141,7 @@ public class Hangar : MonoBehaviour
         {
             var d = SaveSystem.Data;
             if (!d.licenses.Contains(examAircraft.name)) d.licenses.Add(examAircraft.name);
+            RankSystem.AddXp(30);
             d.selectedAircraft = examAircraft.name;
             SaveSystem.Save();
             ExamActive = false;
@@ -219,7 +220,7 @@ public class Hangar : MonoBehaviour
         label.normal.textColor = Color.white;
 
         GUILayout.BeginArea(new Rect(area.x + 20f, area.y + 15f, area.width - 40f, area.height - 30f));
-        GUILayout.Label($"격납고        보유 자금: ${d.money:N0}", title);
+        GUILayout.Label($"격납고    보유 자금: ${d.money:N0}    계급: {RankSystem.RankName} ({d.xp} XP)", title);
         GUILayout.Space(10f);
 
         scroll = GUILayout.BeginScrollView(scroll);
@@ -233,7 +234,7 @@ public class Hangar : MonoBehaviour
 
             GUILayout.BeginHorizontal("box");
             GUILayout.Label($"<b>{a.displayName}</b>  <color=#9ab>{a.manufacturer}</color>{status}\n" +
-                            $"<size=17>좌석 {a.seats}  ·  항속 {a.rangeKm:N0}km  ·  순항 {a.cruiseSpeedKt:0}kt  ·  필요 계급 {a.requiredRank}</size>",
+                            $"<size=17>좌석 {a.seats}  ·  항속 {a.rangeKm:N0}km  ·  순항 {a.cruiseSpeedKt:0}kt  ·  필요 계급: <color={(RankSystem.Rank >= a.requiredRank ? "#6f6" : "#f77")}>{RankSystem.NameOf(a.requiredRank)}</color></size>",
                             label, GUILayout.Height(70f));
             GUILayout.FlexibleSpace();
 
@@ -251,7 +252,9 @@ public class Hangar : MonoBehaviour
             else
             {
                 GUI.enabled = d.money >= a.price;
-                if (GUILayout.Button($"구매\n${a.price:N0}", btn, size)) Buy(a);
+                bool rankOk = RankSystem.Rank >= a.requiredRank;
+                if (!rankOk) GUI.enabled = false;
+                if (GUILayout.Button(rankOk ? $"구매\n${a.price:N0}" : $"{RankSystem.NameOf(a.requiredRank)}\n계급 필요", btn, size)) Buy(a);
                 GUI.enabled = true;
             }
             GUILayout.EndHorizontal();

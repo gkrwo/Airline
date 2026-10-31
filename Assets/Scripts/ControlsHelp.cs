@@ -17,7 +17,7 @@ public class ControlsHelp : MonoBehaviour
         var style = new GUIStyle(GUI.skin.label) { fontSize = 20 };
         style.normal.textColor = Color.white;
 
-        float w = 420f, h = show ? 410f : 40f;
+        float w = 420f, h = show ? 440f : 40f;
         var box = new Rect(Screen.width - w - 10f, 10f, w, h);
 
         GUI.color = new Color(0f, 0f, 0f, 0.6f);
@@ -34,6 +34,7 @@ public class ControlsHelp : MonoBehaviour
               "G : 랜딩기어 올리기 / 내리기\n" +
               "T / Y : 트림 기수 올림 / 내림\n" +
               "B : 브레이크 (지상에서)\n" +
+              "X : 스피드브레이크 펴기 / 접기\n" +
               "R : 처음부터 다시\n" +
               "L : 착륙 연습 (제주 접근)\n" +
               "우클릭 끌기 / 방향키 : 시야 돌리기\n" +

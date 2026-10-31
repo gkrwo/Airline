@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// 비행 관리: 출발/도착 공항, 길 안내, 도착 판정, 수익, 저장
+// 비행 관리: 출발/도착 공항, 길 안내, 도착 판정, 수익, XP, 저장
 public class FlightManager : MonoBehaviour
 {
     public string originCode = "GMP";       // 출발 공항 코드
@@ -19,6 +19,7 @@ public class FlightManager : MonoBehaviour
     void Start()
     {
         SaveSystem.Load();
+        RankSystem.GrantRetroXp();
         Debug.Log("저장 위치: " + Application.persistentDataPath);
 
         plane = FindFirstObjectByType<AirplaneController>();
@@ -33,7 +34,6 @@ public class FlightManager : MonoBehaviour
 
     void OnDestroy() { if (plane != null) plane.Landed -= OnLanded; }
 
-    // 폰에서 앱을 내리거나 끌 때도 저장
     void OnApplicationPause(bool paused) { if (paused) SaveSystem.Save(); }
     void OnApplicationQuit() { SaveSystem.Save(); }
 
@@ -54,8 +54,10 @@ public class FlightManager : MonoBehaviour
         }
 
         bool butter = result.StartsWith("버터");
-        float bonus = butter ? 1.5f : result.StartsWith("부드러운") ? 1.2f : 1.0f;
+        bool soft = result.StartsWith("부드러운");
+        float bonus = butter ? 1.5f : soft ? 1.2f : 1.0f;
         float pay = (basePay + payPerKm * RouteKm) * bonus;
+        int xp = 20 + (butter ? 20 : soft ? 10 : 0);
 
         // 기록하고 저장
         var d = SaveSystem.Data;
@@ -63,11 +65,13 @@ public class FlightManager : MonoBehaviour
         d.flightsCompleted++;
         if (butter) d.butterLandings++;
         d.totalFlightMinutes += flightTimer / 60f;
+        bool rankUp = RankSystem.AddXp(xp);
         SaveSystem.Save();
 
         arrived = true;
+        string rankText = rankUp ? $"\n승급! 이제 {RankSystem.RankName}이에요!" : "";
         ShowResult($"도착 완료! {origin.airportName} → {destination.airportName}\n" +
-                   $"수익 +${pay:0}  (착륙 보너스 x{bonus:0.0})\nR 키로 다시 출발");
+                   $"수익 +${pay:0}   XP +{xp}   (착륙 보너스 x{bonus:0.0}){rankText}\nR 키로 다시 출발");
     }
 
     void ShowResult(string t) { resultText = t; resultTime = 8f; }
@@ -92,6 +96,14 @@ public class FlightManager : MonoBehaviour
         Debug.Log("저장 데이터를 초기화했어요");
     }
 
+    [ContextMenu("[테스트] XP +1000")]
+    void AddTestXp()
+    {
+        RankSystem.AddXp(1000);
+        SaveSystem.Save();
+        Debug.Log($"테스트용 XP를 추가했어요. 현재 계급: {RankSystem.RankName}");
+    }
+
     void OnGUI()
     {
         if (plane == null || destination == null || Hangar.IsOpen) return;
@@ -105,11 +117,13 @@ public class FlightManager : MonoBehaviour
         string dir = Mathf.Abs(turn) < 5f ? "정면" : turn > 0f ? $"오른쪽 {turn:0}°" : $"왼쪽 {-turn:0}°";
 
         var d = SaveSystem.Data;
+        string next = RankSystem.IsMax ? "최고 계급 달성!" : $"다음 계급 {RankSystem.NextName}까지 {RankSystem.XpToNext} XP";
         var style = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
         style.normal.textColor = Color.white;
-        string s = $"목적지: {destination.airportName} ({destination.code})    남은 거리: {km:0.0} km    방향: {dir}\n" +
-                   $"활주로 방향과 차이: {align:0}°    보유 자금: ${d.money:0}    완료 비행: {d.flightsCompleted}회 (버터 {d.butterLandings}회)";
-        var box = new Rect(Screen.width / 2f - 500f, Screen.height - 100f, 1000f, 80f);
+        string s = $"목적지: {destination.airportName} ({destination.code})    남은 거리: {km:0.0} km    방향: {dir}    활주로 방향 차이: {align:0}°\n" +
+                   $"보유 자금: ${d.money:N0}    완료 비행: {d.flightsCompleted}회 (버터 {d.butterLandings}회)\n" +
+                   $"계급: {RankSystem.RankName} ({d.xp} XP)    {next}";
+        var box = new Rect(Screen.width / 2f - 550f, Screen.height - 125f, 1100f, 110f);
         GUI.color = new Color(0f, 0f, 0f, 0.6f);
         GUI.DrawTexture(box, Texture2D.whiteTexture);
         GUI.color = Color.white;
@@ -119,7 +133,7 @@ public class FlightManager : MonoBehaviour
         {
             var big = new GUIStyle(GUI.skin.label) { fontSize = 32, alignment = TextAnchor.MiddleCenter };
             big.normal.textColor = Color.white;
-            var rbox = new Rect(Screen.width / 2f - 400f, 240f, 800f, 150f);
+            var rbox = new Rect(Screen.width / 2f - 450f, 240f, 900f, 190f);
             GUI.color = new Color(0f, 0.3f, 0f, 0.7f);
             GUI.DrawTexture(rbox, Texture2D.whiteTexture);
             GUI.color = Color.white;
