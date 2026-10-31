@@ -812,6 +812,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1029819926}
   - component: {fileID: 1029819925}
+  - component: {fileID: 1029819927}
   m_Layer: 0
   m_Name: FlightManager
   m_TagString: Untagged
@@ -835,7 +836,6 @@ MonoBehaviour:
   destinationCode: CJU
   basePay: 200
   payPerKm: 30
-  money: 0
 --- !u!4 &1029819926
 Transform:
   m_ObjectHideFlags: 0
@@ -851,6 +851,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1029819927
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1029819924}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f37e9ec7a2d9311448ef20bb2db2ac60, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LandingPractice
+  airportCode: CJU
+  distance: 8000
+  glideAngle: 3
+  speedKnots: 115
 --- !u!1 &1427614940
 GameObject:
   m_ObjectHideFlags: 0
@@ -1145,7 +1161,7 @@ MonoBehaviour:
   wingArea: 61
   maxThrust: 45000
   liftBase: 0.3
-  liftPerDegree: 0.1
+  liftPerDegree: 0.08
   stallAngle: 15
   dragBase: 0.05
   inducedDrag: 0.04
