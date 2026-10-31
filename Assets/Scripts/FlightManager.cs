@@ -42,6 +42,7 @@ public class FlightManager : MonoBehaviour
 
     void OnLanded(string result, bool success, GameObject hit)
     {
+        if (Hangar.ExamActive) return; // 면허 시험 중에는 노선 수익 없음
         if (!success || arrived || destination == null) return;
 
         var airport = hit.GetComponentInParent<Airport>();
@@ -93,7 +94,7 @@ public class FlightManager : MonoBehaviour
 
     void OnGUI()
     {
-        if (plane == null || destination == null) return;
+        if (plane == null || destination == null || Hangar.IsOpen) return;
 
         Vector3 to = destination.transform.position - plane.transform.position; to.y = 0f;
         Vector3 fwd = plane.transform.forward; fwd.y = 0f;

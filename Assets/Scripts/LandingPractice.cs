@@ -15,7 +15,7 @@ public class LandingPractice : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.lKey.wasPressedThisFrame) StartApproach();
     }
 
-    void StartApproach()
+    public void StartApproach()
     {
         var plane = FindFirstObjectByType<AirplaneController>();
         Airport target = null;
