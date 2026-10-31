@@ -14,6 +14,7 @@ public class PlayerData
     public List<string> ownedAircraft = new List<string>(); // 보유 비행기 (카드 파일 이름)
     public List<string> licenses = new List<string>();      // 면허를 딴 기종
     public string selectedAircraft = "";                    // 지금 타는 비행기
+    public string currentAirport = "GMP";                   // 지금 있는 공항
 }
 
 // 저장 담당: 플레이어 정보를 파일로 저장하고 불러와요
