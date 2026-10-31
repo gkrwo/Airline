@@ -56,7 +56,8 @@ public class SpeedBrake : MonoBehaviour
         rb.AddForce(-transform.up * liftLoss);
     }
 
-    void OnGUI()
+    void OnGUI() { if (AirplaneController.UseNewUI) return; OldGUI(); }
+    void OldGUI()
     {
         if (!deployed) return;
         var style = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold };

@@ -10,11 +10,13 @@ public class FlightHUD : MonoBehaviour
 
     RectTransform safe; Rect lastSafe;
     CanvasGroup rootGroup, msgGroup, toastGroup;
-    TextMeshProUGUI spdText, altText, hdgText, msgText, toastText, ctrlText;
+    TextMeshProUGUI spdText, altText, hdgText, msgText, toastText;
     Image msgPanel;
     GameObject stallWarn;
     UIDial leftDial, rightDial;
     ApPanel apPanel;
+    SettingsPanel settingsPanel;
+    ControlPanel ctrlPanel;
     CanvasGroup[] leftPanels, rightPanels;   // 칸 번호와 같은 순서 (0번 '끔'은 비어 있음)
 
     static readonly Color GoodColor = new Color(0.06f, 0.43f, 0.34f, 0.92f);
@@ -50,7 +52,7 @@ public class FlightHUD : MonoBehaviour
         UIKit.Fill(UIKit.MakeLabel("Text", stall.transform, "실속 경고!", 32f, Color.white).rectTransform);
         stallWarn = stall.gameObject;
 
-        // 오토파일럿 알림 (왼쪽 패널이 꺼져 있을 때만 위쪽에 잠깐)
+        // 오토파일럿 알림 (왼쪽 AP 패널이 안 보일 때만 위쪽에 잠깐)
         var toast = UIKit.MakePanel("ApToast", safe, UIKit.PanelColor);
         toast.raycastTarget = false;
         toast.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0f, -275f), new Vector2(600f, 50f));
@@ -69,18 +71,21 @@ public class FlightHUD : MonoBehaviour
         msgText.textWrappingMode = TextWrappingModes.Normal;
         UIKit.Fill(msgText.rectTransform, 20f);
 
+        var touch = FindAnyObjectByType<TouchControls>();
+        var help = FindAnyObjectByType<ControlsHelp>();
+
         // 왼쪽 다이얼: 끔 / AP·지도 / 설정
         leftPanels = new CanvasGroup[3];
         apPanel = new ApPanel(safe, plane, autopilot);
+        settingsPanel = new SettingsPanel(safe, touch, help);
         leftPanels[1] = apPanel.Group;
-        leftPanels[2] = SidePanel("Settings Panel", true, "빠른 설정", out var setText);
-        setText.textWrappingMode = TextWrappingModes.Normal;
-        setText.text = "조종 민감도, 기울기 반전·영점, 소리 크기 같은 설정이 들어갈 자리예요.\n\n<size=75%><color=#B4B2A9>다음 단계에서 채워요</color></size>";
+        leftPanels[2] = settingsPanel.Group;
         leftDial = new UIDial(safe, true, new[] { "끔", "AP·지도", "설정" }, new[] { -55f, 0f, 55f }, 1);
 
         // 오른쪽 다이얼: 끔 / 조종
         rightPanels = new CanvasGroup[2];
-        rightPanels[1] = SidePanel("Control Panel", false, "조종", out ctrlText);
+        ctrlPanel = new ControlPanel(safe, plane, touch);
+        rightPanels[1] = ctrlPanel.Group;
         rightDial = new UIDial(safe, false, new[] { "끔", "조종" }, new[] { -40f, 40f }, 1);
     }
 
@@ -91,22 +96,6 @@ public class FlightHUD : MonoBehaviour
         var v = UIKit.MakeLabel(label + " 값", parent, "-", 50f, Color.white);
         v.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(x, -42f), new Vector2(210f, 64f));
         return v;
-    }
-
-    CanvasGroup SidePanel(string name, bool left, string title, out TextMeshProUGUI body)
-    {
-        var img = UIKit.MakePanel(name, safe, UIKit.PanelColor);
-        img.rectTransform.Place(left ? new Vector2(0f, 0f) : new Vector2(1f, 0f), new Vector2(left ? 20f : -20f, 250f), new Vector2(520f, 430f));
-        UIKit.MakeLabel("Title", img.transform, title, 30f, Color.white, TextAlignmentOptions.Left).rectTransform
-            .Place(new Vector2(0f, 1f), new Vector2(24f, -16f), new Vector2(472f, 44f));
-        body = UIKit.MakeLabel("Body", img.transform, "", 28f, Color.white, TextAlignmentOptions.TopLeft);
-        body.lineSpacing = 20f;
-        var r = body.rectTransform;
-        r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
-        r.offsetMin = new Vector2(24f, 20f); r.offsetMax = new Vector2(-24f, -76f);
-        var cg = img.gameObject.AddComponent<CanvasGroup>();
-        cg.alpha = 0f;
-        return cg;
     }
 
     void Update()
@@ -139,7 +128,8 @@ public class FlightHUD : MonoBehaviour
         Fade(leftPanels, leftDial.Index, dt);
         Fade(rightPanels, rightDial.Index, dt);
         if (leftDial.Index == 1) apPanel.Tick();
-        if (rightDial.Index == 1) UpdateCtrlText();
+        else if (leftDial.Index == 2) settingsPanel.Tick();
+        if (rightDial.Index == 1) ctrlPanel.Tick();
     }
 
     void Fade(CanvasGroup[] panels, int index, float dt)
@@ -153,18 +143,6 @@ public class FlightHUD : MonoBehaviour
             p.blocksRaycasts = p.interactable = on;
             p.transform.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, p.alpha);
         }
-    }
-
-    void UpdateCtrlText()
-    {
-        string name = plane.aircraft != null ? plane.aircraft.displayName : "-";
-        ctrlText.text =
-            $"기종<pos=40%>{name}\n" +
-            $"스로틀<pos=40%>{plane.throttle * 100f:0}%\n" +
-            $"플랩<pos=40%>{plane.flaps} / {plane.maxFlaps}\n" +
-            $"랜딩기어<pos=40%>{(plane.gearDown ? "<color=#5DCAA5>내림</color>" : "올림")}\n" +
-            $"트림<pos=40%>{plane.trim * 100f:+0;-0;0}%\n\n" +
-            "<size=75%><color=#B4B2A9>버튼과 레이더는 다음 단계에서 들어가요</color></size>";
     }
 
     // 폰의 노치·둥근 모서리를 피해서 UI 를 안쪽에 배치해요

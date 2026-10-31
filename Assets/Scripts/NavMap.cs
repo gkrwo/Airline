@@ -3,15 +3,20 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-// 노선 지도 (중간 거리): 내 비행기는 아래쪽에 있고, 내가 가는 방향이 항상 위쪽이에요
+// 지도 두 가지를 만들어요 (둘 다 내가 가는 방향이 항상 위쪽)
+// - 노선 지도 (radar = false): 네모, 내 비행기는 아래쪽, 범위 5~40km
+// - 레이더   (radar = true) : 동그라미, 내 비행기는 가운데, 범위 2~10km, 활주로 연장선 표시
 public class NavMap
 {
-    static readonly float[] Ranges = { 5000f, 10000f, 20000f, 40000f };   // 비행기 ~ 지도 위쪽 끝 거리 (m)
+    static readonly float[] MapRanges = { 5000f, 10000f, 20000f, 40000f };
+    static readonly float[] RadarRanges = { 2000f, 5000f, 10000f };
     static readonly Color Magenta = new Color(0.83f, 0.33f, 0.49f, 1f);
     static readonly Color Teal = new Color(0.36f, 0.79f, 0.65f, 0.8f);
     static readonly Color Yellow = new Color(0.98f, 0.78f, 0.46f, 1f);
     static Sprite ringSprite;
 
+    readonly bool radar;
+    readonly float[] ranges;
     readonly AirplaneController plane;
     readonly Autopilot autopilot;
     readonly RectTransform area, rwyLayer, hdgLine, wptLine, wptDot;
@@ -21,31 +26,54 @@ public class NavMap
     readonly float radiusPx;
     readonly List<Airport> shown = new List<Airport>();
     readonly List<RectTransform> rwys = new List<RectTransform>();
+    readonly List<RectTransform> centerlines = new List<RectTransform>();
     readonly List<TextMeshProUGUI> rwyLabels = new List<TextMeshProUGUI>();
     int rangeIndex = 1;
     GameObject waypoint;
     float findTimer, wptBearing;
 
-    public NavMap(Transform parent, Vector2 topLeft, Vector2 size, AirplaneController plane, Autopilot autopilot)
+    public NavMap(Transform parent, Vector2 topLeft, Vector2 size, AirplaneController plane, Autopilot autopilot, bool radar = false)
     {
         this.plane = plane;
         this.autopilot = autopilot;
-        var bg = UIKit.MakePanel("NavMap", parent, new Color(0.03f, 0.03f, 0.04f, 1f));
-        area = bg.rectTransform.Place(new Vector2(0f, 1f), topLeft, size);
-        bg.gameObject.AddComponent<RectMask2D>();   // 지도 밖으로 나간 그림은 잘라내요
-        planePos = new Vector2(0f, -size.y * 0.5f + 40f);
-        radiusPx = size.y - 56f;
+        this.radar = radar;
+        ranges = radar ? RadarRanges : MapRanges;
 
-        Ring(radiusPx, new Color(1f, 1f, 1f, 0.25f));
+        Image bg;
+        if (radar)
+        {
+            bg = UIKit.MakeCircle("Radar", parent, new Color(0.02f, 0.14f, 0.12f, 1f));
+            bg.gameObject.AddComponent<Mask>();   // 동그라미 밖은 잘라내요
+            var b = bg.gameObject.AddComponent<Button>();
+            b.navigation = new Navigation { mode = Navigation.Mode.None };
+            b.onClick.AddListener(() => { CycleRange(); UIKit.Deselect(); });   // 누르면 범위 바꾸기
+        }
+        else
+        {
+            bg = UIKit.MakePanel("NavMap", parent, new Color(0.03f, 0.03f, 0.04f, 1f));
+            bg.gameObject.AddComponent<RectMask2D>();
+        }
+        area = bg.rectTransform.Place(new Vector2(0f, 1f), topLeft, size);
+        planePos = radar ? Vector2.zero : new Vector2(0f, -size.y * 0.5f + 40f);
+        radiusPx = radar ? size.x * 0.5f - 6f : size.y - 56f;
+
+        Ring(radiusPx, new Color(1f, 1f, 1f, radar ? 0.35f : 0.25f));
         Ring(radiusPx * 0.5f, new Color(1f, 1f, 1f, 0.15f));
-        float d = radiusPx * 0.5f * 0.707f;
         ringText = UIKit.MakeLabel("RingText", area, "", 20f, UIKit.SubText);
-        ringText.rectTransform.Place(new Vector2(0.5f, 0.5f), planePos + new Vector2(d + 40f, d), new Vector2(90f, 26f));
+        if (radar)
+            ringText.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0f, -radiusPx + 18f), new Vector2(100f, 24f));
+        else
+        {
+            float d = radiusPx * 0.5f * 0.707f;
+            ringText.rectTransform.Place(new Vector2(0.5f, 0.5f), planePos + new Vector2(d + 40f, d), new Vector2(90f, 26f));
+        }
 
         rwyLayer = Layer("Runways");
         hdgLine = Line("HdgLine", Teal, 3f);
         wptLine = Line("WptLine", Magenta, 3f);
-        wptDot = UIKit.MakeCircle("Wpt", area, Magenta).rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18f, 18f));
+        var dot = UIKit.MakeCircle("Wpt", area, Magenta);
+        dot.raycastTarget = false;
+        wptDot = dot.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (radar ? 12f : 18f));
         wptLabel = UIKit.MakeLabel("WptLabel", area, "WPT", 20f, Magenta);
         wptLabel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80f, 26f));
 
@@ -55,19 +83,22 @@ public class NavMap
         Bar(icon, new Vector2(0f, 4f), new Vector2(30f, 6f));
         Bar(icon, new Vector2(0f, -11f), new Vector2(14f, 4f));
 
-        var rangeBtn = UIKit.MakeButton("Range", area, "", 22f, CycleRange);
-        rangeBtn.GetComponent<RectTransform>().Place(new Vector2(1f, 1f), new Vector2(-10f, -10f), new Vector2(110f, 40f));
-        rangeText = rangeBtn.GetComponentInChildren<TextMeshProUGUI>();
-        rangeText.text = $"{Ranges[rangeIndex] / 1000f:0} km";
-
-        infoText = UIKit.MakeLabel("Info", area, "", 22f, Color.white, TextAlignmentOptions.Left);
-        infoText.rectTransform.Place(new Vector2(0f, 0f), new Vector2(12f, 10f), new Vector2(280f, 34f));
-
-        if (autopilot != null)
+        if (!radar)
         {
-            var b = UIKit.MakeButton("WptHdg", area, "WPT 방향으로", 22f, () => autopilot.targetHdg = Mathf.Round(wptBearing) % 360f);
-            b.GetComponent<RectTransform>().Place(new Vector2(1f, 0f), new Vector2(-10f, 10f), new Vector2(170f, 40f));
-            wptButton = b.gameObject;
+            var rangeBtn = UIKit.MakeButton("Range", area, "", 22f, CycleRange);
+            rangeBtn.GetComponent<RectTransform>().Place(new Vector2(1f, 1f), new Vector2(-10f, -10f), new Vector2(110f, 40f));
+            rangeText = rangeBtn.GetComponentInChildren<TextMeshProUGUI>();
+            rangeText.text = $"{ranges[rangeIndex] / 1000f:0} km";
+
+            infoText = UIKit.MakeLabel("Info", area, "", 22f, Color.white, TextAlignmentOptions.Left);
+            infoText.rectTransform.Place(new Vector2(0f, 0f), new Vector2(12f, 10f), new Vector2(280f, 34f));
+
+            if (autopilot != null)
+            {
+                var b = UIKit.MakeButton("WptHdg", area, "WPT 방향으로", 22f, () => autopilot.targetHdg = Mathf.Round(wptBearing) % 360f);
+                b.GetComponent<RectTransform>().Place(new Vector2(1f, 0f), new Vector2(-10f, 10f), new Vector2(170f, 40f));
+                wptButton = b.gameObject;
+            }
         }
     }
 
@@ -77,7 +108,7 @@ public class NavMap
         foreach (var ap in Airport.All)
             if (!shown.Contains(ap)) AddRunway(ap);
 
-        float range = Ranges[rangeIndex];
+        float range = ranges[rangeIndex];
         float k = radiusPx / range;   // 1m 가 지도에서 몇 픽셀인지
         Vector3 p = plane.transform.position;
         float h = plane.transform.eulerAngles.y;
@@ -90,14 +121,22 @@ public class NavMap
             bool ok = ap != null && ap.isActiveAndEnabled;
             rwys[i].gameObject.SetActive(ok);
             rwyLabels[i].gameObject.SetActive(ok);
+            if (radar) centerlines[i].gameObject.SetActive(ok);
             if (!ok) continue;
             var t = ap.transform;
             Vector2 m = ToMap(t.position, p, c, s, k);
+            var rot = new Vector3(0f, 0f, -(t.eulerAngles.y - h));
             rwys[i].anchoredPosition = m;
             rwys[i].sizeDelta = new Vector2(Mathf.Max(4f, t.localScale.x * k), Mathf.Max(8f, t.localScale.z * k));
-            rwys[i].localEulerAngles = new Vector3(0f, 0f, -(t.eulerAngles.y - h));
-            rwyLabels[i].rectTransform.anchoredPosition = m + new Vector2(0f, 24f);
-            rwyLabels[i].text = $"{ap.code}  {Flat(t.position - p) / 1000f:0.0} km";
+            rwys[i].localEulerAngles = rot;
+            if (radar)
+            {
+                centerlines[i].anchoredPosition = m;
+                centerlines[i].sizeDelta = new Vector2(2f, 30000f * k);   // 활주로 앞뒤로 15km 씩
+                centerlines[i].localEulerAngles = rot;
+            }
+            rwyLabels[i].rectTransform.anchoredPosition = m + new Vector2(radar ? 36f : 80f, 0f);
+            rwyLabels[i].text = radar ? ap.code : $"{ap.code}  {Flat(t.position - p) / 1000f:0.0} km";
         }
 
         // 웨이포인트 (보라색)
@@ -106,26 +145,26 @@ public class NavMap
         bool wpt = waypoint != null && waypoint.activeInHierarchy;
         wptDot.gameObject.SetActive(wpt);
         wptLine.gameObject.SetActive(wpt);
-        wptLabel.gameObject.SetActive(wpt);
+        wptLabel.gameObject.SetActive(wpt && !radar);
         if (wptButton != null) wptButton.SetActive(wpt);
         if (wpt)
         {
             Vector3 d = waypoint.transform.position - p;
             Vector2 m = ToMap(waypoint.transform.position, p, c, s, k);
             wptDot.anchoredPosition = m;
-            wptLabel.rectTransform.anchoredPosition = m + new Vector2(0f, 22f);
+            wptLabel.rectTransform.anchoredPosition = m + new Vector2(-50f, 0f);
             wptBearing = Mathf.Repeat(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 360f);
             SetLine(wptLine, planePos, Mathf.DeltaAngle(h, wptBearing), (m - planePos).magnitude);
-            infoText.text = $"WPT {Flat(d) / 1000f:0.0} km · {Mathf.RoundToInt(wptBearing) % 360:000}°";
+            if (infoText != null) infoText.text = $"WPT {Flat(d) / 1000f:0.0} km · {Mathf.RoundToInt(wptBearing) % 360:000}°";
         }
-        else infoText.text = "";
+        else if (infoText != null) infoText.text = "";
 
         // 오토파일럿 목표 방향 (청록색 선)
         bool showHdg = autopilot != null && autopilot.apOn;
         hdgLine.gameObject.SetActive(showHdg);
         if (showHdg) SetLine(hdgLine, planePos, Mathf.DeltaAngle(h, autopilot.targetHdg), radiusPx);
 
-        ringText.text = $"{range * 0.5f / 1000f:0.#} km";
+        ringText.text = radar ? $"{range / 1000f:0} km" : $"{range * 0.5f / 1000f:0.#} km";
     }
 
     // 세상 위치 → 지도 위치 (내 방향이 위쪽이 되게 돌려요)
@@ -139,13 +178,21 @@ public class NavMap
 
     void CycleRange()
     {
-        rangeIndex = (rangeIndex + 1) % Ranges.Length;
-        rangeText.text = $"{Ranges[rangeIndex] / 1000f:0} km";
+        rangeIndex = (rangeIndex + 1) % ranges.Length;
+        if (rangeText != null) rangeText.text = $"{ranges[rangeIndex] / 1000f:0} km";
     }
 
     void AddRunway(Airport ap)
     {
         shown.Add(ap);
+        if (radar)   // 활주로 연장선 (착륙할 때 줄 맞추기용)
+        {
+            var cl = UIKit.Node("Centerline " + ap.code, rwyLayer);
+            cl.anchorMin = cl.anchorMax = cl.pivot = new Vector2(0.5f, 0.5f);
+            var ci = cl.gameObject.AddComponent<Image>();
+            ci.color = new Color(1f, 1f, 1f, 0.35f); ci.raycastTarget = false;
+            centerlines.Add(cl);
+        }
         var img = UIKit.Node("Rwy " + ap.code, rwyLayer).gameObject.AddComponent<Image>();
         img.color = new Color(0.8f, 0.8f, 0.78f, 1f);
         img.raycastTarget = false;
