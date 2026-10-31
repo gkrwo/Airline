@@ -75,7 +75,7 @@ public class TouchControls : MonoBehaviour
     public void Calibrate() => calibrateNow = true;
 
     // 가상 키보드로 키를 한 번 '톡' 눌러요 (R, L 키를 쓰는 모든 코드가 그대로 반응)
-    void Pulse(Key key)
+    public void Pulse(Key key)
     {
         if (vkb == null) return;
         InputSystem.QueueStateEvent(vkb, new KeyboardState(key));

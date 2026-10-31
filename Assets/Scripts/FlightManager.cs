@@ -1,13 +1,14 @@
-using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 // 비행 관리 (빠른 비행 모드)
 // 노선 선택 → 탑재 계획(승객·화물·연료) → 출발 → 웨이포인트 → 착륙 접근 → 착륙 → 정산
 // 지금 맵의 활주로 두 개를 "출발 공항 / 도착 공항" 대역으로 써요
+// 화면은 RouteUI 가 그려요
 public class FlightManager : MonoBehaviour
 {
-    enum Phase { Idle, Departing, Approach, Done }
+    public enum Phase { Idle, Departing, Approach, Done }
 
     [Header("대역 활주로 (맵에 있는 활주로의 Airport 코드)")]
     public string departureRunwayCode = "GMP";
@@ -31,6 +32,17 @@ public class FlightManager : MonoBehaviour
 
     public static bool MenuOpen { get; private set; }
 
+    // 노선 목록 한 줄
+    public struct RouteOption
+    {
+        public AirportDatabase.Info to;
+        public float km;
+        public bool canFly;
+        public float profit;
+        public float minFuel;
+        public int xp;
+    }
+
     AirplaneController plane;
     Rigidbody planeRb;
     LandingPractice practice;
@@ -38,6 +50,7 @@ public class FlightManager : MonoBehaviour
     Phase phase = Phase.Idle;
     Vector3 waypoint;
     GameObject waypointMarker;
+    RouteUI ui;
 
     // 탑재 계획 화면
     bool loadView;
@@ -55,7 +68,20 @@ public class FlightManager : MonoBehaviour
     string resultText = "";
     float resultTime;
     bool resultFail;
-    Vector2 scroll;
+
+    // ---------- 화면(RouteUI)에서 쓰는 정보 ----------
+    public Phase CurrentPhase => phase;
+    public bool OnRoute => phase == Phase.Departing || phase == Phase.Approach;
+    public bool LoadView => loadView;
+    public AirportDatabase.Info SelectedTo => selTo;
+    public float SelectedKm => selKm;
+    public int LoadPax { get => loadPax; set => loadPax = value; }
+    public int LoadCargo { get => loadCargo; set => loadCargo = value; }
+    public int LoadFuel { get => loadFuel; set => loadFuel = value; }
+    public AirportDatabase.Info Here => AirportDatabase.Get(SaveSystem.Data.currentAirport);
+    public AircraftData Aircraft => plane != null ? plane.aircraft : null;
+    public string Notice => resultTime > 0f ? resultText : "";
+    public bool NoticeFail => resultFail;
 
     void Start()
     {
@@ -64,10 +90,10 @@ public class FlightManager : MonoBehaviour
         if (AirportDatabase.Get(SaveSystem.Data.currentAirport) == null) SaveSystem.Data.currentAirport = "GMP";
         Debug.Log("저장 위치: " + Application.persistentDataPath);
 
-        plane = FindFirstObjectByType<AirplaneController>();
+        plane = FindAnyObjectByType<AirplaneController>();
         if (plane != null) { planeRb = plane.GetComponent<Rigidbody>(); plane.Landed += OnLanded; }
-        practice = FindFirstObjectByType<LandingPractice>();
-        foreach (var a in FindObjectsByType<Airport>(FindObjectsSortMode.None))
+        practice = FindAnyObjectByType<LandingPractice>();
+        foreach (var a in Airport.All)
         {
             if (a.code == departureRunwayCode) depRunway = a;
             if (a.code == arrivalRunwayCode) arrRunway = a;
@@ -89,6 +115,7 @@ public class FlightManager : MonoBehaviour
             waypointMarker.SetActive(false);
         }
         MenuOpen = false;
+        ui = new RouteUI(this);
     }
 
     void OnDestroy()
@@ -101,21 +128,20 @@ public class FlightManager : MonoBehaviour
     void OnApplicationQuit() { SaveSystem.Save(); }
 
     // ---------- 경제 / 탑재 계산 ----------
-    AircraftData Aircraft => plane != null ? plane.aircraft : null;
-    static bool HasLoadInfo(AircraftData a) => a != null && a.emptyMass > 0f && a.maxFuelKg > 0f;
+    public static bool HasLoadInfo(AircraftData a) => a != null && a.emptyMass > 0f && a.maxFuelKg > 0f;
 
-    float Fare(float km) => fareBase + farePerKm * km;
-    float PaxRevenue(int pax, float km) => pax * Fare(km) * rewardRate;
-    float CargoRevenue(int kg, float km) => kg * cargoRatePerKgKm * km * rewardRate;
-    float Ticket(AircraftData a, float km) => a.seats * Fare(km) * ticketRate;
-    int Xp(float km) => 20 + Mathf.RoundToInt(km / 40f);
+    public float Fare(float km) => fareBase + farePerKm * km;
+    public float PaxRevenue(int pax, float km) => pax * Fare(km) * rewardRate;
+    public float CargoRevenue(int kg, float km) => kg * cargoRatePerKgKm * km * rewardRate;
+    public float Ticket(AircraftData a, float km) => a.seats * Fare(km) * ticketRate;
+    public int Xp(float km) => 20 + Mathf.RoundToInt(km / 40f);
 
-    float TripFuel(AircraftData a, float km) => a.fuelBurnKgH * (km / (a.cruiseSpeedKt * 1.852f)) * 1.05f;
-    float ReserveFuel(AircraftData a) => a.fuelBurnKgH * reserveHours;
-    float MinFuel(AircraftData a, float km) => TripFuel(a, km) + ReserveFuel(a);
-    float TakeoffWeight(AircraftData a, int pax, int cargo, int fuel) => a.emptyMass + pax * paxWeightKg + cargo + fuel;
+    public float TripFuel(AircraftData a, float km) => a.fuelBurnKgH * (km / (a.cruiseSpeedKt * 1.852f)) * 1.05f;
+    public float ReserveFuel(AircraftData a) => a.fuelBurnKgH * reserveHours;
+    public float MinFuel(AircraftData a, float km) => TripFuel(a, km) + ReserveFuel(a);
+    public float TakeoffWeight(AircraftData a, int pax, int cargo, int fuel) => a.emptyMass + pax * paxWeightKg + cargo + fuel;
 
-    bool CanFly(AircraftData a, float km) => HasLoadInfo(a) && km <= a.rangeKm && MinFuel(a, km) <= a.maxFuelKg;
+    public bool CanFly(AircraftData a, float km) => HasLoadInfo(a) && km <= a.rangeKm && MinFuel(a, km) <= a.maxFuelKg;
 
     // 노선마다 수요가 조금씩 달라요 (비행할 때마다 바뀜)
     float Demand01(string key)
@@ -128,13 +154,13 @@ public class FlightManager : MonoBehaviour
             return ((h & 0x7fffffff) % 1000) / 1000f;
         }
     }
-    int PaxDemand(AircraftData a, AirportDatabase.Info to) =>
+    public int PaxDemand(AircraftData a, AirportDatabase.Info to) =>
         Mathf.RoundToInt(a.seats * (0.65f + 0.35f * Demand01(SaveSystem.Data.currentAirport + to.code)));
-    int CargoDemand(AircraftData a, AirportDatabase.Info to) =>
+    public int CargoDemand(AircraftData a, AirportDatabase.Info to) =>
         Mathf.RoundToInt(a.maxCargoKg * (0.4f + 0.6f * Demand01(to.code + "cargo")) / 100f) * 100;
 
     // 추천 탑재: 수요만큼 태우고, 필요한 연료를 싣고, 무게가 넘으면 화물 → 승객 순으로 줄이기
-    (int pax, int cargo, int fuel) Recommend(AircraftData a, AirportDatabase.Info to, float km)
+    public (int pax, int cargo, int fuel) Recommend(AircraftData a, AirportDatabase.Info to, float km)
     {
         int fuel = Mathf.Min(Mathf.CeilToInt(MinFuel(a, km) / 100f) * 100, Mathf.FloorToInt(a.maxFuelKg));
         int pax = PaxDemand(a, to);
@@ -144,8 +170,33 @@ public class FlightManager : MonoBehaviour
         return (pax, Mathf.Max(0, cargo), fuel);
     }
 
-    float Profit(AircraftData a, float km, int pax, int cargo) =>
+    public float Profit(AircraftData a, float km, int pax, int cargo) =>
         PaxRevenue(pax, km) + CargoRevenue(cargo, km) - Ticket(a, km) - TripFuel(a, km) * fuelPricePerKg;
+
+    // 지금 공항에서 갈 수 있는 노선 목록 (가까운 순)
+    public List<RouteOption> GetRoutes()
+    {
+        var list = new List<RouteOption>();
+        var here = Here;
+        var a = Aircraft;
+        if (here == null) return list;
+        foreach (var to in AirportDatabase.All)
+        {
+            if (to.code == here.code) continue;
+            float km = AirportDatabase.DistanceKm(here, to);
+            if (km < minRouteKm) continue;
+            var r = new RouteOption { to = to, km = km, canFly = CanFly(a, km), xp = Xp(km) };
+            if (r.canFly)
+            {
+                var plan = Recommend(a, to, km);
+                r.profit = Profit(a, km, plan.pax, plan.cargo);
+                r.minFuel = MinFuel(a, km);
+            }
+            list.Add(r);
+        }
+        list.Sort((x, y) => x.km.CompareTo(y.km));
+        return list;
+    }
 
     float AltFt => (plane.transform.position.y + 0.5f * plane.transform.localScale.y) * 3.281f;
 
@@ -153,6 +204,7 @@ public class FlightManager : MonoBehaviour
     void Update()
     {
         if (resultTime > 0f) resultTime -= Time.unscaledDeltaTime;
+        if (ui != null) ui.Tick();
         if (plane == null) return;
         var kb = Keyboard.current;
 
@@ -161,14 +213,14 @@ public class FlightManager : MonoBehaviour
         // R / L: 비행 중이면 포기, 무게는 기본값으로
         if (kb != null && (kb.rKey.wasPressedThisFrame || kb.lKey.wasPressedThisFrame))
         {
-            if (phase == Phase.Departing || phase == Phase.Approach) Fail("비행을 포기했어요");
+            if (OnRoute) Fail("비행을 포기했어요");
             phase = Phase.Idle;
             planeRb.mass = plane.mass;
         }
 
         if (kb != null && kb.mKey.wasPressedThisFrame) ToggleMenu();
 
-        if (phase == Phase.Departing || phase == Phase.Approach) flightTimer += Time.deltaTime;
+        if (OnRoute) flightTimer += Time.deltaTime;
 
         // 아직 안 떴는데 비행기를 바꾸면 노선 취소 + 환불
         if (phase == Phase.Departing && !airborne && Aircraft != routeAircraft)
@@ -189,40 +241,49 @@ public class FlightManager : MonoBehaviour
         if (waypointMarker != null) waypointMarker.SetActive(phase == Phase.Departing);
     }
 
-    void ToggleMenu()
+    public void ToggleMenu()
     {
         if (MenuOpen) { MenuOpen = false; loadView = false; Time.timeScale = 1f; return; }
         if (Hangar.IsOpen || Hangar.ExamActive) return;
-        if (phase == Phase.Departing || phase == Phase.Approach) { ShowResult("비행 중에는 노선을 바꿀 수 없어요 (R: 포기)", 3f); return; }
+        if (OnRoute) { ShowResult("비행 중에는 노선을 바꿀 수 없어요 (포기하려면 '처음부터 다시')", 3f); return; }
         if (planeRb.linearVelocity.magnitude > 1f) { ShowResult("비행기가 멈춰 있을 때만 노선을 고를 수 있어요", 3f); return; }
         MenuOpen = true;
         loadView = false;
         Time.timeScale = 0f;
     }
 
-    void OpenLoadPlan(AirportDatabase.Info to, float km)
+    public void OpenLoadPlan(AirportDatabase.Info to, float km)
     {
+        if (!CanFly(Aircraft, km)) return;
         selTo = to;
         selKm = km;
         (loadPax, loadCargo, loadFuel) = Recommend(Aircraft, to, km);
         loadView = true;
     }
 
-    void StartRoute()
+    public void BackToList() => loadView = false;
+
+    public void ApplyRecommend()
+    {
+        if (selTo != null && Aircraft != null) (loadPax, loadCargo, loadFuel) = Recommend(Aircraft, selTo, selKm);
+    }
+
+    public void StartRoute()
     {
         var a = Aircraft;
         var d = SaveSystem.Data;
+        if (a == null || selTo == null) return;
         float tow = TakeoffWeight(a, loadPax, loadCargo, loadFuel);
         float cost = Ticket(a, selKm) + loadFuel * fuelPricePerKg;
 
-        if (loadFuel < MinFuel(a, selKm)) { ShowResult("연료가 부족해서 출발할 수 없어요", 3f); return; }
-        if (tow > a.maxTakeoffMass) { ShowResult("최대 이륙 중량을 넘었어요", 3f); return; }
-        if (d.money < cost) { ShowResult("돈이 부족해요", 3f); return; }
+        if (loadFuel < MinFuel(a, selKm)) { ShowResult("연료가 부족해서 출발할 수 없어요", 3f, true); return; }
+        if (tow > a.maxTakeoffMass) { ShowResult("최대 이륙 중량을 넘었어요", 3f, true); return; }
+        if (d.money < cost) { ShowResult("돈이 부족해요", 3f, true); return; }
 
         d.money -= cost;
         SaveSystem.Save();
 
-        routeFrom = AirportDatabase.Get(d.currentAirport);
+        routeFrom = Here;
         routeTo = selTo;
         routeKm = selKm;
         routeAircraft = a;
@@ -294,13 +355,13 @@ public class FlightManager : MonoBehaviour
         string up = rankUp ? $"\n승급! 이제 {RankSystem.RankName}이에요!" : "";
         ShowResult($"도착 완료! {routeFrom.name} → {routeTo.name} ({routeKm:N0}km)   착륙 보너스 x{bonus:0.0}\n" +
                    $"승객 ${paxIncome:N0} + 화물 ${cargoIncome:N0} + 연료 환급 ${refund:N0}\n" +
-                   $"순이익 ${net:N0}   XP +{xp}{up}\nR: 다음 비행 준비", 12f);
+                   $"순이익 ${net:N0}   XP +{xp}{up}\n멈춘 뒤 '노선 선택'으로 다음 비행을 준비하세요", 12f);
     }
 
     void Fail(string why)
     {
         phase = Phase.Done;
-        ShowResult($"비행 실패: {why}\n통행권과 연료비 ${routeCost:N0}을 잃었어요\nR: 다시 준비", 8f, true);
+        ShowResult($"비행 실패: {why}\n통행권과 연료비 ${routeCost:N0}을 잃었어요\n'처음부터 다시'나 '노선 선택'으로 다시 준비하세요", 8f, true);
     }
 
     void ShowResult(string t, float time = 8f, bool fail = false)
@@ -308,14 +369,36 @@ public class FlightManager : MonoBehaviour
         resultText = t; resultTime = time; resultFail = fail;
     }
 
-    // ---------- 테스트 메뉴 (Inspector의 점 세 개 ⋮) ----------
-    [ContextMenu("저장 데이터 초기화")]
-    void ResetSave() { SaveSystem.ResetData(); Debug.Log("저장 데이터를 초기화했어요"); }
+    // ---------- 상태 카드 글자 ----------
+    public string StatusTitle
+    {
+        get
+        {
+            if (phase == Phase.Departing) return $"{routeFrom.name} → {routeTo.name}  ({routeKm:N0} km)";
+            if (phase == Phase.Approach) return $"{routeTo.name} ({routeTo.code}) 착륙 접근";
+            var here = Here;
+            return here != null ? $"현재 위치: {here.name} ({here.code})" : "";
+        }
+    }
 
-    [ContextMenu("[테스트] XP +1000")]
-    void AddTestXp() { RankSystem.AddXp(1000); SaveSystem.Save(); Debug.Log($"현재 계급: {RankSystem.RankName}"); }
+    public string StatusDetail
+    {
+        get
+        {
+            if (plane == null) return "";
+            if (phase == Phase.Departing)
+                return $"보라색 기둥까지 {DistKm(waypoint):0.0} km · {DirText(waypoint)}\n고도 {AltFt:N0} / {waypointMinAltFt:N0} ft 이상";
+            if (phase == Phase.Approach && arrRunway != null)
+            {
+                Vector3 rwy = arrRunway.transform.forward; rwy.y = 0f;
+                Vector3 fwd = plane.transform.forward; fwd.y = 0f;
+                float align = Vector3.SignedAngle(fwd, rwy, Vector3.up);
+                return $"활주로까지 {DistKm(arrRunway.transform.position):0.0} km · {DirText(arrRunway.transform.position)}\n활주로 방향 차이 {align:0}°";
+            }
+            return "노선을 골라서 날아야 보상을 받아요";
+        }
+    }
 
-    // ---------- 화면 ----------
     string DirText(Vector3 target)
     {
         Vector3 to = target - plane.transform.position; to.y = 0f;
@@ -330,184 +413,10 @@ public class FlightManager : MonoBehaviour
         return d.magnitude / 1000f;
     }
 
-    void OnGUI()
-    {
-        if (plane == null) return;
-        var btn = new GUIStyle(GUI.skin.button) { fontSize = 22 };
+    // ---------- 테스트 메뉴 (Inspector의 점 세 개 ⋮) ----------
+    [ContextMenu("저장 데이터 초기화")]
+    void ResetSave() { SaveSystem.ResetData(); Debug.Log("저장 데이터를 초기화했어요"); }
 
-        if (MenuOpen) { DrawMenu(btn); return; }
-        if (Hangar.IsOpen) return;
-
-        if ((phase == Phase.Idle || phase == Phase.Done) && !Hangar.ExamActive &&
-            GUI.Button(new Rect(Screen.width / 2f - 320f, 10f, 200f, 50f), "노선 선택 (M)", btn)) ToggleMenu();
-
-        var d = SaveSystem.Data;
-        var here = AirportDatabase.Get(d.currentAirport);
-        string line1;
-        if (phase == Phase.Departing)
-            line1 = $"{routeFrom.name} → {routeTo.name} ({routeKm:N0}km)    보라색 기둥까지 {DistKm(waypoint):0.0}km, {DirText(waypoint)}    고도 {AltFt:N0} / {waypointMinAltFt:N0}ft 이상";
-        else if (phase == Phase.Approach && arrRunway != null)
-        {
-            Vector3 rwy = arrRunway.transform.forward; rwy.y = 0f;
-            Vector3 fwd = plane.transform.forward; fwd.y = 0f;
-            float align = Vector3.SignedAngle(fwd, rwy, Vector3.up);
-            line1 = $"{routeTo.name} 착륙 접근    활주로까지 {DistKm(arrRunway.transform.position):0.0}km, {DirText(arrRunway.transform.position)}    활주로 방향 차이 {align:0}°";
-        }
-        else
-            line1 = $"현재 위치: {here.name} ({here.code})    M: 노선 선택  (노선 없이 날면 보상 없음)";
-
-        string next = RankSystem.IsMax ? "최고 계급 달성!" : $"다음 계급 {RankSystem.NextName}까지 {RankSystem.XpToNext} XP";
-        string s = line1 + "\n" +
-                   $"보유 자금: ${d.money:N0}    완료 비행: {d.flightsCompleted}회 (버터 {d.butterLandings}회)\n" +
-                   $"계급: {RankSystem.RankName} ({d.xp} XP)    {next}";
-
-        var style = new GUIStyle(GUI.skin.label) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
-        style.normal.textColor = Color.white;
-        var box = new Rect(Screen.width / 2f - 600f, Screen.height - 125f, 1200f, 110f);
-        GUI.color = new Color(0f, 0f, 0f, 0.6f);
-        GUI.DrawTexture(box, Texture2D.whiteTexture);
-        GUI.color = Color.white;
-        GUI.Label(box, s, style);
-
-        if (resultTime > 0f)
-        {
-            var big = new GUIStyle(GUI.skin.label) { fontSize = 28, alignment = TextAnchor.MiddleCenter };
-            big.normal.textColor = Color.white;
-            var rbox = new Rect(Screen.width / 2f - 520f, 230f, 1040f, 210f);
-            GUI.color = resultFail ? new Color(0.5f, 0f, 0f, 0.75f) : new Color(0f, 0.3f, 0f, 0.7f);
-            GUI.DrawTexture(rbox, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(rbox, resultText, big);
-        }
-    }
-
-    void DrawMenu(GUIStyle btn)
-    {
-        var area = new Rect(Screen.width * 0.1f, Screen.height * 0.08f, Screen.width * 0.8f, Screen.height * 0.84f);
-        GUI.color = new Color(0.05f, 0.1f, 0.15f, 0.95f);
-        GUI.DrawTexture(area, Texture2D.whiteTexture);
-        GUI.color = Color.white;
-
-        GUILayout.BeginArea(new Rect(area.x + 20f, area.y + 15f, area.width - 40f, area.height - 30f));
-        if (loadView) DrawLoadPlan(btn); else DrawRouteList(btn);
-        GUILayout.EndArea();
-    }
-
-    void DrawRouteList(GUIStyle btn)
-    {
-        var d = SaveSystem.Data;
-        var here = AirportDatabase.Get(d.currentAirport);
-        var a = Aircraft;
-
-        var title = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold };
-        title.normal.textColor = Color.white;
-        var label = new GUIStyle(GUI.skin.label) { fontSize = 22, richText = true };
-        label.normal.textColor = Color.white;
-
-        GUILayout.Label($"노선 선택    출발: {here.name} ({here.code})", title);
-        GUILayout.Label($"기체: {(a != null ? a.displayName : "없음")}  (좌석 {(a != null ? a.seats : 0)}, 항속 {(a != null ? a.rangeKm : 0):N0}km)    보유 자금: ${d.money:N0}", label);
-        if (a != null && !HasLoadInfo(a))
-            GUILayout.Label("<color=#f77>이 기종 카드에 연료·탑재 정보가 없어요. Tools 메뉴에서 채워주세요.</color>", label);
-        GUILayout.Space(8f);
-
-        var routes = AirportDatabase.All
-            .Where(x => x.code != here.code)
-            .Select(x => new { to = x, km = AirportDatabase.DistanceKm(here, x) })
-            .Where(r => r.km >= minRouteKm)
-            .OrderBy(r => r.km);
-
-        scroll = GUILayout.BeginScrollView(scroll);
-        foreach (var r in routes)
-        {
-            bool can = CanFly(a, r.km);
-            string info;
-            if (can)
-            {
-                var plan = Recommend(a, r.to, r.km);
-                info = $"예상 순이익 ${Profit(a, r.km, plan.pax, plan.cargo):N0}  ·  XP {Xp(r.km)}  ·  필요 연료 {MinFuel(a, r.km):N0}kg";
-            }
-            else info = "<color=#f77>이 기체로는 갈 수 없어요</color>";
-
-            GUILayout.BeginHorizontal("box");
-            GUILayout.Label($"<b>{r.to.name}</b> <color=#9ab>{r.to.code}</color>    {r.km:N0}km\n<size=17>{info}</size>",
-                            label, GUILayout.Height(70f));
-            GUILayout.FlexibleSpace();
-
-            var size = new[] { GUILayout.Width(200f), GUILayout.Height(70f) };
-            GUI.enabled = can;
-            if (GUILayout.Button(can ? "탑재 계획" : "항속거리 부족", btn, size)) OpenLoadPlan(r.to, r.km);
-            GUI.enabled = true;
-            GUILayout.EndHorizontal();
-            GUILayout.Space(6f);
-        }
-        GUILayout.EndScrollView();
-
-        GUILayout.Space(10f);
-        if (GUILayout.Button("닫기 (M)", btn, GUILayout.Height(55f))) ToggleMenu();
-    }
-
-    void DrawLoadPlan(GUIStyle btn)
-    {
-        var d = SaveSystem.Data;
-        var here = AirportDatabase.Get(d.currentAirport);
-        var a = Aircraft;
-        float km = selKm;
-
-        var title = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold };
-        title.normal.textColor = Color.white;
-        var label = new GUIStyle(GUI.skin.label) { fontSize = 22, richText = true };
-        label.normal.textColor = Color.white;
-
-        int paxDemand = PaxDemand(a, selTo);
-        int cargoDemand = CargoDemand(a, selTo);
-        float minFuel = MinFuel(a, km);
-
-        GUILayout.Label($"탑재 계획    {here.name} → {selTo.name} ({km:N0}km)    기체: {a.displayName}", title);
-        GUILayout.Space(10f);
-
-        // 승객
-        GUILayout.Label($"승객: <b>{loadPax}</b>명   (좌석 {a.seats}, 이번 노선 수요 {paxDemand}명)", label);
-        loadPax = Mathf.RoundToInt(GUILayout.HorizontalSlider(loadPax, 0, paxDemand, GUILayout.Height(30f)));
-        GUILayout.Space(8f);
-
-        // 화물
-        GUILayout.Label($"화물: <b>{loadCargo:N0}</b>kg   (최대 {a.maxCargoKg:N0}kg, 이번 노선 수요 {cargoDemand:N0}kg)", label);
-        loadCargo = Mathf.RoundToInt(GUILayout.HorizontalSlider(loadCargo, 0, cargoDemand, GUILayout.Height(30f)) / 100f) * 100;
-        GUILayout.Space(8f);
-
-        // 연료
-        string fuelColor = loadFuel >= minFuel ? "#6f6" : "#f77";
-        GUILayout.Label($"연료: <color={fuelColor}><b>{loadFuel:N0}</b>kg</color>   (최대 {a.maxFuelKg:N0}kg, 필요 {minFuel:N0}kg = 운항 {TripFuel(a, km):N0} + 예비 {ReserveFuel(a):N0})", label);
-        loadFuel = Mathf.RoundToInt(GUILayout.HorizontalSlider(loadFuel, 0, a.maxFuelKg, GUILayout.Height(30f)) / 100f) * 100;
-        GUILayout.Space(14f);
-
-        // 요약
-        float tow = TakeoffWeight(a, loadPax, loadCargo, loadFuel);
-        float ticket = Ticket(a, km);
-        float fuelCost = loadFuel * fuelPricePerKg;
-        float income = PaxRevenue(loadPax, km) + CargoRevenue(loadCargo, km);
-        float refund = Mathf.Max(0f, loadFuel - TripFuel(a, km)) * fuelPricePerKg;
-        float net = income + refund - ticket - fuelCost;
-        string towColor = tow <= a.maxTakeoffMass ? "#6f6" : "#f77";
-
-        GUILayout.Label($"이륙 중량: <color={towColor}><b>{tow:N0}</b>kg</color> / 최대 {a.maxTakeoffMass:N0}kg   (빈 무게 {a.emptyMass:N0}kg)", label);
-        GUILayout.Label($"출발할 때 내는 돈: 통행권 ${ticket:N0} + 연료 ${fuelCost:N0} = <b>${ticket + fuelCost:N0}</b>   (보유 ${d.money:N0})", label);
-        GUILayout.Label($"도착하면 받는 돈: 승객 ${PaxRevenue(loadPax, km):N0} + 화물 ${CargoRevenue(loadCargo, km):N0} + 남은 연료 환급 ${refund:N0}", label);
-        GUILayout.Label($"예상 순이익: <b>${net:N0}</b>  (착륙 보너스 전)   XP {Xp(km)}", label);
-
-        string warn = "";
-        if (loadFuel < minFuel) warn += "연료가 부족해요.  ";
-        if (tow > a.maxTakeoffMass) warn += "무게가 너무 무거워요.  ";
-        if (d.money < ticket + fuelCost) warn += "돈이 부족해요.";
-        if (warn != "") GUILayout.Label($"<color=#f77>{warn}</color>", label);
-
-        GUILayout.FlexibleSpace();
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("추천값", btn, GUILayout.Height(60f))) (loadPax, loadCargo, loadFuel) = Recommend(a, selTo, km);
-        if (GUILayout.Button("뒤로", btn, GUILayout.Height(60f))) loadView = false;
-        GUI.enabled = warn == "";
-        if (GUILayout.Button("출발", btn, GUILayout.Height(60f))) StartRoute();
-        GUI.enabled = true;
-        GUILayout.EndHorizontal();
-    }
+    [ContextMenu("[테스트] XP +1000")]
+    void AddTestXp() { RankSystem.AddXp(1000); SaveSystem.Save(); Debug.Log($"현재 계급: {RankSystem.RankName}"); }
 }

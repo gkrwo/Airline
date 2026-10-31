@@ -1,43 +1,47 @@
-using System;
 using System.Collections.Generic;
+using UnityEngine;
 
-// 공항 목록: 실제 위치(위도, 경도)로 공항 사이 거리를 계산해요
-// 이 파일은 어디에 붙이지 않아도 돼요
+// 실제 공항 정보 (위도·경도) - 노선 거리 계산과 세계지도에 써요
 public static class AirportDatabase
 {
     public class Info
     {
-        public string code, name;
-        public double lat, lon;
-        public Info(string code, string name, double lat, double lon)
-        { this.code = code; this.name = name; this.lat = lat; this.lon = lon; }
+        public string code;   // 공항 코드 (IATA)
+        public string name;   // 화면에 보이는 이름
+        public float lat;     // 위도 (북쪽 +)
+        public float lon;     // 경도 (동쪽 +)
+
+        public Info(string code, string name, float lat, float lon)
+        {
+            this.code = code; this.name = name; this.lat = lat; this.lon = lon;
+        }
     }
 
     public static readonly List<Info> All = new List<Info>
     {
-        new Info("GMP", "김포",        37.558, 126.791),
-        new Info("ICN", "인천",        37.460, 126.441),
-        new Info("CJU", "제주",        33.511, 126.493),
-        new Info("PUS", "김해",        35.180, 128.938),
-        new Info("FUK", "후쿠오카",    33.586, 130.451),
-        new Info("NRT", "나리타",      35.765, 140.386),
-        new Info("PVG", "상하이 푸동", 31.143, 121.805),
-        new Info("SIN", "싱가포르",     1.364, 103.991),
-        new Info("AUH", "아부다비",    24.433,  54.651),
-        new Info("LHR", "런던 히드로", 51.470,  -0.454),
-        new Info("LAX", "로스앤젤레스", 33.942, -118.408),
+        new Info("GMP", "김포", 37.558f, 126.791f),
+        new Info("ICN", "인천", 37.460f, 126.441f),
+        new Info("CJU", "제주", 33.511f, 126.493f),
+        new Info("PUS", "김해", 35.180f, 128.938f),
+        new Info("FUK", "후쿠오카", 33.586f, 130.451f),
+        new Info("NRT", "나리타", 35.765f, 140.386f),
+        new Info("PVG", "상하이 푸동", 31.143f, 121.805f),
+        new Info("SIN", "싱가포르", 1.364f, 103.991f),
+        new Info("AUH", "아부다비", 24.433f, 54.651f),
+        new Info("LHR", "런던 히드로", 51.470f, -0.454f),
+        new Info("LAX", "로스앤젤레스", 33.942f, -118.408f),
     };
 
     public static Info Get(string code) => All.Find(a => a.code == code);
 
-    // 두 공항 사이 거리 (km, 지구가 둥근 걸 반영한 대원 거리)
+    // 두 공항 사이의 실제 거리 (지구 둘레를 따라, km)
     public static float DistanceKm(Info a, Info b)
     {
-        const double R = 6371.0;
-        double toRad = Math.PI / 180.0;
-        double dLat = (b.lat - a.lat) * toRad, dLon = (b.lon - a.lon) * toRad;
-        double h = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
-                   Math.Cos(a.lat * toRad) * Math.Cos(b.lat * toRad) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-        return (float)(2 * R * Math.Asin(Math.Sqrt(h)));
+        const float R = 6371f;
+        float lat1 = a.lat * Mathf.Deg2Rad, lat2 = b.lat * Mathf.Deg2Rad;
+        float dLat = lat2 - lat1, dLon = (b.lon - a.lon) * Mathf.Deg2Rad;
+        float h = Mathf.Sin(dLat / 2f) * Mathf.Sin(dLat / 2f) +
+                  Mathf.Cos(lat1) * Mathf.Cos(lat2) * Mathf.Sin(dLon / 2f) * Mathf.Sin(dLon / 2f);
+        return 2f * R * Mathf.Asin(Mathf.Min(1f, Mathf.Sqrt(h)));
     }
 }
