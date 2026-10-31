@@ -261,6 +261,15 @@ public class AirplaneController : MonoBehaviour
         crashed = false; airTime = 0f; message = ""; messageTime = 0f;
     }
 
+    // 격납고에서 비행기를 바꿀 때 사용
+    public void SetAircraft(AircraftData a)
+    {
+        aircraft = a;
+        ApplyAircraft();
+        rb.mass = mass;
+        startPos.y = 0.15f - 0.5f * transform.localScale.y;
+        ResetPlane();
+    }
     void OnGUI()
     {
         var style = new GUIStyle(GUI.skin.label) { fontSize = 24 };

@@ -813,6 +813,7 @@ GameObject:
   - component: {fileID: 1029819926}
   - component: {fileID: 1029819925}
   - component: {fileID: 1029819927}
+  - component: {fileID: 1029819928}
   m_Layer: 0
   m_Name: FlightManager
   m_TagString: Untagged
@@ -867,6 +868,18 @@ MonoBehaviour:
   distance: 8000
   glideAngle: 3
   speedKnots: 115
+--- !u!114 &1029819928
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1029819924}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 600a51bc941d2f349a28ea5407014da3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Hangar
 --- !u!1 &1427614940
 GameObject:
   m_ObjectHideFlags: 0
