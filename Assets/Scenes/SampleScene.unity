@@ -262,6 +262,7 @@ GameObject:
   - component: {fileID: 330585545}
   - component: {fileID: 330585544}
   - component: {fileID: 330585547}
+  - component: {fileID: 330585548}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -387,6 +388,25 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &330585548
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61438b7494cbc6d45b9155ec81749505, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CameraOrbit
+  defaultYaw: 0
+  defaultPitch: 12
+  defaultDistance: 12
+  minDistance: 3
+  maxDistance: 40
+  mouseSpeed: 0.2
+  keySpeed: 90
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -1132,6 +1152,7 @@ GameObject:
   - component: {fileID: 1640294587}
   - component: {fileID: 1640294588}
   - component: {fileID: 1640294589}
+  - component: {fileID: 1640294590}
   m_Layer: 0
   m_Name: Airplane
   m_TagString: Untagged
@@ -1171,7 +1192,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4fa2408263af0404abe141f72fc32dee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AirplaneController
-  aircraft: {fileID: 11400000, guid: 13cb4b9d368be4f44a0d40be1b418cfd, type: 2}
+  aircraft: {fileID: 11400000, guid: 968862a2e686da34a9d918708c118a29, type: 2}
   mass: 20000
   wingArea: 61
   maxThrust: 45000
@@ -1259,6 +1280,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AltitudeCallout
   calloutsFt: f40100006400000032000000280000001e000000140000000a000000i
   showTime: 1.2
+--- !u!114 &1640294590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1640294584}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f00da18ae40f9704797059ab001c6a46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AircraftModel
 --- !u!1 &1760995710
 GameObject:
   m_ObjectHideFlags: 0
